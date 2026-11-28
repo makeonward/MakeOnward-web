@@ -100,6 +100,7 @@ app.use("/uploads", express.static(path.join(__dirname, "../public/uploads")));
 // 9. API Routes
 app.use("/api/auth/login", loginLimiter);
 app.use("/api/auth/change-password", loginLimiter); // it checks the current password too
+app.use("/api/auth/forgot-password", loginLimiter);
 app.use("/api/auth", authRoutes);
 app.use("/api/upload", uploadRoutes);
 app.use("/api/cms", cmsRoutes);

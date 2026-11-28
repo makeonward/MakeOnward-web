@@ -5,6 +5,7 @@ import mongoose from "mongoose";
 import Admin from "../models/Admin.js";
 import { requireAuth, requireAuthAllowPending, requireSuperAdmin } from "../middleware/auth.js";
 import { checkPassword, getJwtSecret, isSuperAdmin, publicAdmin, temporaryPassword } from "../config/auth.js";
+import { sendPasswordResetEmail } from "../config/mailer.js";
 
 const router = express.Router();
 
@@ -62,6 +63,67 @@ router.post("/login", async (req, res) => {
     });
   } catch (err) {
     return serverError(res, "Login error", err);
+  }
+});
+
+// POST /api/auth/forgot-password — Request temporary password sent to email
+router.post("/forgot-password", async (req, res) => {
+  try {
+    const email = text(req.body?.email, 254).toLowerCase();
+
+    if (!email || !EMAIL_RE.test(email)) {
+      return res.status(400).json({
+        success: false,
+        error: "Please enter a valid admin email address.",
+      });
+    }
+
+    const admin = await Admin.findOne({ email });
+    if (!admin) {
+      // Simulate compare time to prevent timing attacks
+      await bcrypt.compare("dummy-password", DUMMY_HASH);
+      return res.json({
+        success: true,
+        message: "If an account with that email exists, a temporary password has been sent to your inbox.",
+      });
+    }
+
+    const tempPassword = temporaryPassword();
+    admin.passwordHash = tempPassword; // Pre-save hook hashes this with bcrypt
+    admin.mustChangePassword = true;
+    await admin.save();
+
+    let origin = req.headers.origin;
+    if (!origin && req.headers.referer) {
+      try {
+        origin = new URL(req.headers.referer).origin;
+      } catch {
+        /* ignore invalid referer */
+      }
+    }
+    const resetUrl = origin ? `${origin}/admin` : (process.env.SITE_URL ? `${process.env.SITE_URL}/admin` : "https://www.makeonward.com/admin");
+
+    const emailRes = await sendPasswordResetEmail({
+      name: admin.name || "Administrator",
+      email: admin.email,
+      temporaryPassword: tempPassword,
+      resetUrl,
+    });
+
+    if (!emailRes.sent) {
+      console.error("Failed to send password reset email:", emailRes.reason);
+      return res.status(500).json({
+        success: false,
+        error: "Email delivery service is currently unavailable. Please try again later.",
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: "A temporary password has been sent to your email inbox.",
+    });
+  } catch (err) {
+    return serverError(res, "Forgot password error", err);
   }
 });
 

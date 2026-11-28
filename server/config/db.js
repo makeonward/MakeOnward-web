@@ -50,11 +50,25 @@ const ensureSuperAdmin = async () => {
   await Admin.updateMany({ email: { $ne: email }, role: "superadmin" }, { $set: { role: "admin" } });
   const existing = await Admin.findOne({ email });
   if (existing) {
-    if (existing.role !== "superadmin") await Admin.updateOne({ _id: existing._id }, { $set: { role: "superadmin" } });
+    let changed = false;
+    if (existing.role !== "superadmin") {
+      existing.role = "superadmin";
+      changed = true;
+    }
+    if (!existing.name) {
+      existing.name = "Rishi Srivastava";
+      changed = true;
+    }
+    if (changed) await existing.save();
     return;
   }
   if (process.env.SUPER_ADMIN_PASSWORD) {
-    await Admin.create({ email, passwordHash: process.env.SUPER_ADMIN_PASSWORD, role: "superadmin" });
+    await Admin.create({
+      email,
+      name: "Rishi Srivastava",
+      passwordHash: process.env.SUPER_ADMIN_PASSWORD,
+      role: "superadmin"
+    });
     console.log(`👑 Super admin account created: ${email}`);
   } else {
     console.warn(`⚠️  No admin account for the super admin (${email}). Set SUPER_ADMIN_PASSWORD to create it.`);

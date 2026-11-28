@@ -178,6 +178,39 @@ const Admin = () => {
   const [me, setMe] = useState(() => readAdminProfile());
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
 
+  // Forgot password flow
+  const [isForgotOpen, setIsForgotOpen] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotError, setForgotError] = useState("");
+  const [forgotSuccess, setForgotSuccess] = useState("");
+  const [isSendingForgot, setIsSendingForgot] = useState(false);
+
+  const handleForgotPassword = async (e) => {
+    e.preventDefault();
+    setIsSendingForgot(true);
+    setForgotError("");
+    setForgotSuccess("");
+
+    try {
+      const res = await apiFetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: forgotEmail }),
+      });
+
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setForgotSuccess(data.message || "A temporary password has been sent to your email inbox.");
+      } else {
+        setForgotError(data.error || "Failed to process password reset.");
+      }
+    } catch {
+      setForgotError("Cannot connect to server. Make sure the backend is running.");
+    } finally {
+      setIsSendingForgot(false);
+    }
+  };
+
   const handleLogin = async (e) => {
     e.preventDefault();
     setIsLoggingIn(true);
@@ -522,64 +555,176 @@ const Admin = () => {
     return (
       <div className="admin-lock-screen">
         <div className="lock-card glass-panel">
-          <div className="lock-header">
-            <img src={logos.lockup} alt="MakeOnward logo" className="lock-logo" />
-            <h2 className="lock-title">CMS Studio Access</h2>
-            <p className="lock-sub">Sign in with your administrator credentials to continue.</p>
-          </div>
-
-          <form onSubmit={handleLogin} className="lock-form">
-            <div className="form-group">
-              <label>Admin Email</label>
-              <input
-                type="email"
-                required
-                autoFocus
-                placeholder="admin@makeonward.com"
-                value={loginEmail}
-                onChange={(e) => {
-                  setLoginEmail(e.target.value);
-                  setAuthError("");
-                }}
-              />
-            </div>
-
-            <div className="form-group">
-              <label>Password</label>
-              <div className="password-input-wrap">
-                <input
-                  type={showPassword ? "text" : "password"}
-                  required
-                  placeholder="Enter your admin password"
-                  value={loginPassword}
-                  onChange={(e) => {
-                    setLoginPassword(e.target.value);
-                    setAuthError("");
-                  }}
-                />
-                <button
-                  type="button"
-                  className="toggle-password-btn"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label="Toggle password visibility"
-                >
-                  {showPassword ? "Hide" : "Show"}
-                </button>
+          {isForgotOpen ? (
+            <>
+              <div className="lock-header">
+                <img src={logos.lockup} alt="MakeOnward logo" className="lock-logo" />
+                <h2 className="lock-title">Reset Password</h2>
+                <p className="lock-sub">Enter your administrator email to receive a temporary password.</p>
               </div>
-            </div>
 
-            {authError && <div className="lock-error-msg">{authError}</div>}
+              {forgotSuccess ? (
+                <div className="lock-form">
+                  <div
+                    className="lock-success-msg"
+                    style={{
+                      fontSize: "0.85rem",
+                      color: "#4ade80",
+                      background: "rgba(74, 222, 128, 0.1)",
+                      border: "1px solid rgba(74, 222, 128, 0.2)",
+                      padding: "12px 14px",
+                      borderRadius: "10px",
+                      lineHeight: "1.5",
+                      textAlign: "center"
+                    }}
+                  >
+                    {forgotSuccess}
+                  </div>
+                  <p style={{ fontSize: "0.82rem", color: "var(--fg-3)", margin: "0.5rem 0 0", textAlign: "center" }}>
+                    Please check your email inbox (and spam folder). Once received, sign in with your temporary credentials to choose a new password.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn-primary lock-submit-btn"
+                    onClick={() => {
+                      setIsForgotOpen(false);
+                      setForgotSuccess("");
+                      setForgotError("");
+                      setLoginEmail(forgotEmail);
+                    }}
+                  >
+                    <span>RETURN TO SIGN IN</span>
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={handleForgotPassword} className="lock-form">
+                  <div className="form-group">
+                    <label>Admin Email</label>
+                    <input
+                      type="email"
+                      required
+                      autoFocus
+                      placeholder="admin@makeonward.com"
+                      value={forgotEmail}
+                      onChange={(e) => {
+                        setForgotEmail(e.target.value);
+                        setForgotError("");
+                      }}
+                    />
+                  </div>
 
-            <button type="submit" className="btn-primary lock-submit-btn" disabled={isLoggingIn}>
-              <span>{isLoggingIn ? "AUTHENTICATING..." : "SIGN IN TO CMS"}</span>
-            </button>
-          </form>
+                  {forgotError && <div className="lock-error-msg">{forgotError}</div>}
 
-          <div className="lock-footer">
-            <Link to="/" className="back-link">
-              <RiArrowLeftLine /> Return to Public Website
-            </Link>
-          </div>
+                  <button type="submit" className="btn-primary lock-submit-btn" disabled={isSendingForgot}>
+                    <span>{isSendingForgot ? "SENDING TO EMAIL..." : "SEND TEMPORARY PASSWORD"}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    style={{ width: "100%", justifyContent: "center", padding: "12px", marginTop: "0.25rem" }}
+                    onClick={() => {
+                      setIsForgotOpen(false);
+                      setForgotError("");
+                    }}
+                  >
+                    Back to Sign In
+                  </button>
+                </form>
+              )}
+
+              <div className="lock-footer">
+                <Link to="/" className="back-link">
+                  <RiArrowLeftLine /> Return to Public Website
+                </Link>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="lock-header">
+                <img src={logos.lockup} alt="MakeOnward logo" className="lock-logo" />
+                <h2 className="lock-title">CMS Studio Access</h2>
+                <p className="lock-sub">Sign in with your administrator credentials to continue.</p>
+              </div>
+
+              <form onSubmit={handleLogin} className="lock-form">
+                <div className="form-group">
+                  <label>Admin Email</label>
+                  <input
+                    type="email"
+                    required
+                    autoFocus
+                    placeholder="admin@makeonward.com"
+                    value={loginEmail}
+                    onChange={(e) => {
+                      setLoginEmail(e.target.value);
+                      setAuthError("");
+                    }}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <label style={{ margin: 0 }}>Password</label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsForgotOpen(true);
+                        setForgotEmail(loginEmail || "");
+                        setForgotError("");
+                        setForgotSuccess("");
+                      }}
+                      style={{
+                        background: "none",
+                        border: "none",
+                        color: "var(--accent, #ff8a33)",
+                        fontSize: "0.76rem",
+                        fontWeight: 600,
+                        cursor: "pointer",
+                        padding: 0,
+                        textDecoration: "underline",
+                        textUnderlineOffset: "3px"
+                      }}
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                  <div className="password-input-wrap">
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      required
+                      placeholder="Enter your admin password"
+                      value={loginPassword}
+                      onChange={(e) => {
+                        setLoginPassword(e.target.value);
+                        setAuthError("");
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="toggle-password-btn"
+                      onClick={() => setShowPassword(!showPassword)}
+                      aria-label="Toggle password visibility"
+                    >
+                      {showPassword ? "Hide" : "Show"}
+                    </button>
+                  </div>
+                </div>
+
+                {authError && <div className="lock-error-msg">{authError}</div>}
+
+                <button type="submit" className="btn-primary lock-submit-btn" disabled={isLoggingIn}>
+                  <span>{isLoggingIn ? "AUTHENTICATING..." : "SIGN IN TO CMS"}</span>
+                </button>
+              </form>
+
+              <div className="lock-footer">
+                <Link to="/" className="back-link">
+                  <RiArrowLeftLine /> Return to Public Website
+                </Link>
+              </div>
+            </>
+          )}
         </div>
       </div>
     );
