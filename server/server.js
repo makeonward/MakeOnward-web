@@ -13,6 +13,7 @@ import authRoutes from "./routes/auth.js";
 import uploadRoutes from "./routes/upload.js";
 import cmsRoutes from "./routes/cms.js";
 import contactRoutes from "./routes/contact.js";
+import offerRoutes from "./routes/offer.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -105,6 +106,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/upload", uploadRoutes);
 app.use("/api/cms", cmsRoutes);
 app.use("/api/contact", contactLimiter, contactRoutes);
+app.use("/api/offer", offerRoutes);
 
 // 10. Health Check
 app.get("/api/health", (req, res) => {

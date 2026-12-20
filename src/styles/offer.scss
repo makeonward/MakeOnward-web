@@ -1,0 +1,294 @@
+@use './abstracts' as *;
+
+// The Christmas offer (components/offer). Brand colours only: ivory snow (stone on the light theme, where
+// ivory would not show) and orange lights. The popup is always Onyx, so its lights can glow.
+
+:root {
+  --snow-dark: #f7f5ef;
+  --snow-light: #b5a999;
+}
+
+.xm-snow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+
+  &--page {
+    position: fixed;
+    z-index: $z-nav - 10; // over the page, under the nav bar and every dialog
+    opacity: 0.75;
+  }
+}
+
+// ---- String of lights
+.xm-string {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+
+  &__wire {
+    fill: none;
+    stroke: color-mix(in srgb, var(--fg) 34%, transparent);
+    stroke-width: 1.2;
+  }
+}
+
+.xm-bulb {
+  --tone: #ff6a00;
+
+  &--1 { --tone: #ffb27a; }
+  &--2 { --tone: #ff8a33; }
+
+  &__cap { fill: color-mix(in srgb, var(--fg) 55%, transparent); }
+  &__glass { fill: color-mix(in srgb, var(--fg) 14%, transparent); }
+  &__glow { fill: var(--tone); opacity: 0; }
+
+  &.is-lit &__glass { fill: var(--tone); }
+  &.is-lit &__glow {
+    opacity: 0.2;
+    animation: xm-twinkle 3.6s ease-in-out infinite;
+    animation-delay: calc(var(--i) * -0.83s);
+  }
+}
+
+@keyframes xm-twinkle {
+  0%, 100% { opacity: 0.24; }
+  50% { opacity: 0.08; }
+}
+
+// Hung from the bottom edge of the open nav bar; it scrolls away with the page
+.xm-garland {
+  position: absolute;
+  top: 84px;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+
+  &__narrow { display: none; }
+
+  @include down(1180px) { top: 68px; }
+  @include down($bp-md) {
+    .xm-garland__wide { display: none; }
+    .xm-garland__narrow { display: block; }
+  }
+}
+
+// ---- Popup
+.xm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: $z-modal;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  overflow-y: auto;
+  background: color-mix(in srgb, #0b0b0c 62%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.xm-card {
+  // Onyx in both themes
+  --fg: #f7f5ef;
+  --accent: #ff8a33;
+  position: relative;
+  isolation: isolate;
+  width: min(560px, 100%);
+  overflow: hidden;
+  border-radius: 24px;
+  color: #d9d4cd;
+  background:
+    radial-gradient(90% 60% at 50% 112%, rgba(255, 106, 0, 0.34), transparent 70%),
+    #0b0b0c;
+  border: 1px solid rgba(247, 245, 239, 0.14);
+  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.8);
+
+  &:focus { outline: none; }
+
+  &__snow { z-index: -1; opacity: 0.8; }
+
+  &__body {
+    padding: 0.75rem 2.5rem 2.5rem;
+    text-align: center;
+
+    @include down($bp-sm) { padding: 0.5rem 1.4rem 1.75rem; }
+  }
+
+  &__hand {
+    font-family: $font-hand;
+    font-size: 2rem;
+    line-height: 1.1;
+    color: #ffb27a;
+  }
+
+  &__title {
+    margin: 0.35rem 0 0.9rem;
+    font-family: $font-display;
+    font-weight: 600;
+    color: #f7f5ef;
+  }
+  &__num {
+    display: block;
+    font-size: clamp(5.5rem, 24vw, 9rem);
+    line-height: 0.95;
+    letter-spacing: -0.06em;
+  }
+  &__off {
+    display: block;
+    font-size: clamp(1.35rem, 5vw, 1.9rem);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  &__text {
+    max-width: 36ch;
+    margin-inline: auto;
+    font-size: 1rem;
+    line-height: 1.6;
+
+    strong { display: block; font-weight: 600; color: #ff8a33; }
+  }
+
+  &__actions {
+    display: grid;
+    justify-items: center;
+    gap: 0.4rem;
+    margin-top: 1.6rem;
+  }
+  &__claim { min-height: 52px; justify-content: center; }
+  &__later {
+    padding: 0.7rem 1rem;
+    font: 500 0.9rem $font-body;
+    color: #aaa49c;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    transition: color 0.2s;
+
+    &:hover { color: #f7f5ef; }
+    @include focus-ring;
+  }
+
+  &__close {
+    position: absolute;
+    top: 68px; // clear of the lights: every bulb counts
+    right: 16px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    font-size: 1.35rem;
+    color: #f7f5ef;
+    background: rgba(11, 11, 12, 0.7);
+    border: 1px solid rgba(247, 245, 239, 0.18);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: border-color 0.2s;
+
+    &:hover { border-color: #ff8a33; }
+    @include focus-ring;
+  }
+}
+
+// ---- The tab that brings the popup back
+.xm-tab {
+  position: fixed;
+  left: clamp(1rem, 2vw, 1.75rem);
+  bottom: calc(clamp(1rem, 2vw, 1.75rem) + env(safe-area-inset-bottom));
+  z-index: $z-nav - 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 46px;
+  padding: 0 1.1rem 0 0.95rem;
+  font: 500 0.88rem $font-body;
+  color: #d9d4cd;
+  background: #0b0b0c;
+  border: 1px solid rgba(247, 245, 239, 0.18);
+  border-radius: 999px;
+  box-shadow: 0 14px 34px -16px rgba(0, 0, 0, 0.7);
+  cursor: pointer;
+  transition: border-color 0.2s;
+
+  strong { font-weight: 600; color: #f7f5ef; }
+  &:hover { border-color: #ff6a00; }
+  @include focus-ring;
+
+  &__bulb {
+    width: 10px;
+    height: 14px;
+    background: #ff6a00;
+    border-radius: 50% 50% 50% 50% / 38% 38% 62% 62%;
+    box-shadow: 0 0 12px 2px rgba(255, 106, 0, 0.55);
+  }
+}
+
+// ---- In the contact forms (the forms style their own labels, hence the doubled class)
+.xm-field.xm-field {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid alpha($accent, 0.4);
+  border-radius: 12px;
+  background: alpha($accent, 0.06);
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+
+  .xm-field__box {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+    border: 1.5px solid var(--accent);
+    border-radius: 6px;
+
+    &::after {
+      content: '';
+      width: 6px;
+      height: 11px;
+      margin-top: -3px;
+      border: solid var(--btn-fg);
+      border-width: 0 2.2px 2.2px 0;
+      transform: rotate(45deg);
+      opacity: 0;
+    }
+  }
+  input:checked + .xm-field__box { background: var(--btn-bg); border-color: var(--btn-bg); }
+  input:checked + .xm-field__box::after { opacity: 1; }
+  input:focus-visible + .xm-field__box { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  .xm-field__text { display: grid; gap: 2px; text-align: left; }
+  strong { font-size: 0.9rem; font-weight: 600; line-height: 1.4; color: var(--fg); }
+  small { font-size: 0.8rem; line-height: 1.45; color: var(--fg-3); }
+}
+
+.xm-result {
+  max-width: 440px;
+  margin: 1.1rem auto 0;
+  padding: 0.8rem 1rem;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--fg);
+  border: 1px solid alpha($accent, 0.4);
+  border-radius: 12px;
+  background: alpha($accent, 0.07);
+}
+
+@include reduced-motion {
+  .xm-bulb.is-lit .xm-bulb__glow { animation: none; }
+}

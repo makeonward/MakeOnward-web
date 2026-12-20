@@ -4,6 +4,8 @@ import Reveal from "../../components/motion/Reveal";
 import { useCms } from "../../context/CmsContext";
 import { useCurrency } from "../../context/CurrencyContext";
 import { sendInquiry } from "../../utils/sendInquiry";
+import { useOffer } from "../../context/OfferContext";
+import { OfferField, OfferResult } from "../../components/offer/OfferField";
 
 const EMPTY = { name: "", business: "", email: "", phone: "", budget: "", message: "" };
 
@@ -16,6 +18,7 @@ const ProposalForm = forwardRef(({ service, setService, categories, budgetRanges
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(null);
+  const { wanted, settle } = useOffer();
 
   const email = companyInfo?.email || "info@makeonward.com";
   const set = (key) => (e) => {
@@ -44,6 +47,7 @@ const ProposalForm = forwardRef(({ service, setService, categories, budgetRanges
       service: service ? `Custom proposal: ${service}` : "Custom proposal",
       budget: form.budget,
       message: form.message,
+      offer: wanted,
     });
     setSending(false);
     if (!result.ok) {
@@ -51,7 +55,8 @@ const ProposalForm = forwardRef(({ service, setService, categories, budgetRanges
       setError(`${result.error} Please try again, or email us at ${email}.`);
       return;
     }
-    setSent({ name: form.name.trim().split(" ")[0], by: form.email.trim() ? "email" : "phone" });
+    setSent({ name: form.name.trim().split(" ")[0], by: form.email.trim() ? "email" : "phone", offer: result.offer });
+    settle();
     setForm(EMPTY);
     setService("");
   };
@@ -85,6 +90,7 @@ const ProposalForm = forwardRef(({ service, setService, categories, budgetRanges
               <p>
                 Thanks{sent.name ? `, ${sent.name}` : ""}. We&apos;ll review your requirements and get back to you by {sent.by}.
               </p>
+              <OfferResult result={sent.offer} />
               <button type="button" className="pc-btn" onClick={() => setSent(null)}>
                 <span>Send another request</span>
               </button>
@@ -161,6 +167,8 @@ const ProposalForm = forwardRef(({ service, setService, categories, budgetRanges
                   placeholder="What do you need, by when, and anything we should know?"
                 />
               </div>
+
+              <OfferField />
 
               {error && (
                 <p className="pc-form__error" role="alert">

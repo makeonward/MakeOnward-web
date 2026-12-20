@@ -1,8 +1,28 @@
 import express from "express";
 import Inquiry from "../models/Inquiry.js";
 import { sendInquiryEmail, sendAutoReplyEmail } from "../config/mailer.js";
+import { claimSpot } from "../utils/offer.js";
 
 const router = express.Router();
+
+// Holds a spot in the seasonal offer. The lead is already saved by now, so a problem here must not
+// fail the request: the visitor is told the discount still has to be confirmed.
+const reserveOffer = async (client) => {
+  try {
+    const { status, percent, slot } = await claimSpot(client);
+    return { status, percent, slot };
+  } catch (err) {
+    console.error("Offer claim error:", err);
+    return { status: "unconfirmed" };
+  }
+};
+const offerNote = ({ status, percent, slot }) =>
+  ({
+    reserved: `Christmas offer: ${percent}% off, spot ${slot}`,
+    already: `Christmas offer: ${percent}% off, already held spot ${slot}`,
+    ended: "Asked for the Christmas offer, but no spot was left",
+    unconfirmed: "Asked for the Christmas offer: NOT reserved because of an error, please check",
+  })[status];
 
 // Longest value accepted for each field (the message gets the most room)
 const LIMITS = { name: 100, business: 120, email: 254, phone: 30, country: 80, service: 160, budget: 80, message: 5000 };
@@ -63,6 +83,10 @@ router.post("/", async (req, res) => {
       ip: req.ip,
     });
 
+    // The visitor ticked the seasonal offer
+    const offer = body.offer === true ? await reserveOffer({ name, email, phone, inquiry: inquiry._id }) : null;
+    if (offer) inquiry.offer = offerNote(offer);
+
     // 2. Send email via SMTP
     const emailResult = await sendInquiryEmail({
       name,
@@ -73,10 +97,16 @@ router.post("/", async (req, res) => {
       service,
       budget,
       message,
+      offer: inquiry.offer,
     });
 
     if (emailResult.sent && email) {
-      await sendAutoReplyEmail({ name, email, service });
+      await sendAutoReplyEmail({
+        name,
+        email,
+        service,
+        offerPercent: offer?.status === "reserved" || offer?.status === "already" ? offer.percent : 0,
+      });
     }
 
     // Update inquiry with email status
@@ -91,6 +121,7 @@ router.post("/", async (req, res) => {
       success: true,
       message: "Inquiry received successfully. We'll get back to you soon!",
       emailSent: emailResult.sent,
+      ...(offer ? { offer } : {}),
     });
   } catch (err) {
     console.error("Contact inquiry error:", err);

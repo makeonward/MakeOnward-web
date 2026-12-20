@@ -10,6 +10,7 @@ const inquirySchema = new mongoose.Schema({
   service: { type: String, default: "General Inquiry" },
   budget: { type: String, default: "Not specified" },
   message: { type: String, required: true },
+  offer: { type: String, default: "" }, // the seasonal offer asked for, and what came of it
   ip: { type: String },
   emailSent: { type: Boolean, default: false },
 }, { timestamps: true });

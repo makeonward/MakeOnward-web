@@ -24,6 +24,7 @@ import {
   RiVipCrownLine,
   RiExternalLinkLine,
   RiPriceTag3Line,
+  RiGiftLine,
   RiLockPasswordLine,
   RiShieldUserLine,
   RiArrowUpLine,
@@ -33,6 +34,7 @@ import {
 import PricingEditor from "../components/admin/PricingEditor";
 import ChangePasswordForm from "../components/admin/ChangePasswordForm";
 import AdminUsers from "../components/admin/AdminUsers";
+import OfferManager from "../components/admin/OfferManager";
 import { adminApi, clearAdminSession, readAdminProfile, saveAdminSession } from "../utils/adminApi";
 import "../styles/admin.scss";
 
@@ -902,6 +904,12 @@ const Admin = () => {
             >
               <RiPriceTag3Line /> Pricing & Plans
             </button>
+            <button
+              className={`tab-btn ${activeTab === "offer" ? "active" : ""}`}
+              onClick={() => setActiveTab("offer")}
+            >
+              <RiGiftLine /> Christmas Offer
+            </button>
             {me?.role === "superadmin" && (
               <button
                 className={`tab-btn ${activeTab === "admins" ? "active" : ""}`}
@@ -1172,6 +1180,21 @@ const Admin = () => {
               ) : (
                 <p className="tab-subtitle">Loading pricing…</p>
               )}
+            </div>
+          )}
+
+          {/* TAB 7: CHRISTMAS OFFER */}
+          {activeTab === "offer" && (
+            <div className="tab-content">
+              <div className="tab-header">
+                <div>
+                  <h2 className="tab-title">Christmas Offer</h2>
+                  <p className="tab-subtitle">
+                    The popup, snow and lights on the website. They disappear on their own when every spot is taken.
+                  </p>
+                </div>
+              </div>
+              <OfferManager showToast={showToast} />
             </div>
           )}
 

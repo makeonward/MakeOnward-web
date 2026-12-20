@@ -114,6 +114,11 @@ Pinned sections are desktop-only (`useIsDesktop` = ≥1024px) and disabled for `
 - One JWT secret helper (`getJwtSecret`): login and the token check used two different hard-coded fallbacks before. In production a missing `JWT_SECRET` now disables login (500) instead of using a secret from the source code.
 - Tested 2026-10-25 against a throwaway local MongoDB (28 API checks + the screens); not yet against Atlas.
 
+**Christmas offer** (added 2026-12-20): 25% off for the first 20 clients.
+- The server decides: `server/utils/offer.js` (`OFFER_KEY`, defaults), models in `server/models/Offer.js`, public `GET /api/offer` -> `{ live, percent, total, left }`. A spot is taken when a contact form is sent with the offer ticked (`offer: true` on `POST /api/contact`); one per email / phone. A unique (offer, slot) index keeps the limit when several people send at once. At 0 left, `live` is false and everything below disappears.
+- Site: `context/OfferContext.jsx` (refreshes every minute), `components/offer/` (popup once per session, 20 bulbs = 20 spots; page snow; lights under the nav bar; a tab that reopens the popup; `OfferField` / `OfferResult` in the three contact forms), `styles/offer.scss`. Not shown on /admin, /brochure and /company-profile.
+- Admin -> "Christmas Offer": on / off, discount, number of clients, who holds a spot, add or remove a client. There is no end date: switch it off there after the season. For a new season change `OFFER_KEY` and the Christmas wording.
+
 ## 7. Unused / leftover
 - Old home sections no longer used (kept, not deleted): `src/sections/{ServiceStory,Showcase,Philosophy,Ecosystem,Content,Growth,Presence,Cta}`, plus `components/{ProcessSection,Testimonials,TrustedBy,WhyPixie,CustomCursor}.jsx`. Safe to delete if confirmed.
 - `scripts/generate-images.mjs` (`npm run images`) generates art via Google Gemini into `public/generated/` and records them in `src/data/generatedImages.json`; `src/data/images.js` → `genImage(key, fallback)`. Needs `GEMINI_API_KEY`; not run yet (manifest is `{}`), so pages use fallbacks.

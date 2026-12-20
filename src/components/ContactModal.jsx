@@ -4,6 +4,8 @@ import { useCurrency } from "../context/CurrencyContext";
 import { HiOutlineArrowUpRight } from "react-icons/hi2";
 import { RiCloseLine, RiCheckLine } from "react-icons/ri";
 import { sendInquiry } from "../utils/sendInquiry";
+import { useOffer } from "../context/OfferContext";
+import { OfferField, OfferResult } from "./offer/OfferField";
 import "../styles/contactmodal.scss";
 
 const ContactModal = () => {
@@ -22,6 +24,8 @@ const ContactModal = () => {
   });
   const [submitted, setSubmitted] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const { wanted, settle } = useOffer();
+  const [offerResult, setOfferResult] = useState(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -51,6 +55,7 @@ const ContactModal = () => {
       country: `${selectedCountry.countryName} (${selectedCountry.countryCode})`,
       service: formData.service,
       message: formData.message,
+      offer: wanted,
     });
 
     setIsSending(false);
@@ -60,6 +65,8 @@ const ContactModal = () => {
       return;
     }
 
+    setOfferResult(result.offer || null);
+    settle();
     setSubmitted(true);
     setTimeout(() => {
       setSubmitted(false);
@@ -72,7 +79,7 @@ const ContactModal = () => {
         budget: budgetOptions[1] || budgetOptions[0],
         message: "",
       });
-    }, 3000);
+    }, result.offer ? 7000 : 3000); // time to read what happened to the offer
   };
 
   return (
@@ -95,6 +102,7 @@ const ContactModal = () => {
             <p className="success-desc">
               Thank you for reaching out to MakeOnward. We'll analyze your requirements and get back to you with a tailored estimate in {selectedCountry.currencyCode} within 24 hours.
             </p>
+            <OfferResult result={offerResult} />
           </div>
         ) : (
           <>
@@ -163,6 +171,8 @@ const ContactModal = () => {
                   onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                 ></textarea>
               </div>
+
+              <OfferField />
 
               {error && (
                 <p className="form-error" role="alert">

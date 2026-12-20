@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, useLocation } from "react-route
 import { useAnimationControls, useReducedMotion } from "framer-motion";
 import { CmsProvider } from "./context/CmsContext";
 import { CurrencyProvider } from "./context/CurrencyContext";
+import { OfferProvider } from "./context/OfferContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import PageTurn from "./components/PageTurn";
 import Preloader from "./components/Preloader";
@@ -24,6 +25,7 @@ const BlogIndexPage = lazy(() => import("./pages/BlogPage").then((m) => ({ defau
 const BlogPostPage = lazy(() => import("./pages/BlogPage").then((m) => ({ default: m.BlogPostPage })));
 const CaseStudyPage = lazy(() => import("./pages/CaseStudyPage"));
 const FaqPage = lazy(() => import("./pages/FaqPage"));
+import ChristmasOffer from "./components/offer/ChristmasOffer";
 import Cursor from "./components/cursor/Cursor";
 import SmoothScroll from "./components/motion/SmoothScroll";
 import RouteSeo from "./components/RouteSeo";
@@ -115,6 +117,7 @@ function App() {
     <ThemeProvider>
     <CmsProvider>
       <CurrencyProvider>
+      <OfferProvider>
         <ReadyContext.Provider value={ready}>
           <a className="skip-link" href="#main">Skip to content</a>
           <SmoothScroll />
@@ -122,9 +125,11 @@ function App() {
           <ImageSkeletons />
           <Router>
             <AnimatedRoutes />
+            <ChristmasOffer />
           </Router>
           {loading && <Preloader onReveal={reveal} onFinish={finish} />}
         </ReadyContext.Provider>
+      </OfferProvider>
       </CurrencyProvider>
     </CmsProvider>
     </ThemeProvider>

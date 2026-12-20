@@ -13,6 +13,8 @@ import TypedLine from "../components/hero/TypedLine";
 import TiltCard from "../components/motion/TiltCard";
 import { Stagger } from "../components/motion/Stagger";
 import { sendInquiry } from "../utils/sendInquiry";
+import { useOffer } from "../context/OfferContext";
+import { OfferField, OfferResult } from "../components/offer/OfferField";
 import { seoPage } from "../data/seo";
 import "../styles/contactpage.scss";
 
@@ -46,6 +48,8 @@ const ContactPage = () => {
   });
   const [submitted, setSubmitted] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const { wanted, settle } = useOffer();
+  const [offerResult, setOfferResult] = useState(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -68,6 +72,7 @@ const ContactPage = () => {
       country: `${selectedCountry.countryName} (${selectedCountry.countryCode})`,
       service: formData.service,
       message: formData.message,
+      offer: wanted,
     });
 
     setIsSending(false);
@@ -77,6 +82,8 @@ const ContactPage = () => {
       return;
     }
 
+    setOfferResult(result.offer || null);
+    settle();
     setSubmitted(true);
     setTimeout(() => {
       setSubmitted(false);
@@ -88,7 +95,7 @@ const ContactPage = () => {
         budget: budgetOptions[1] || budgetOptions[0],
         message: "",
       });
-    }, 4000);
+    }, result.offer ? 8000 : 4000); // time to read what happened to the offer
   };
 
   return (
@@ -210,6 +217,7 @@ const ContactPage = () => {
                     <p className="success-sub">
                       Thank you for contacting MakeOnward. We'll analyze your requirements and reach out with a tailored roadmap within 24 hours.
                     </p>
+                    <OfferResult result={offerResult} />
                   </div>
                 ) : (
                   <form onSubmit={handleSubmit} className="page-inquiry-form">
@@ -262,6 +270,8 @@ const ContactPage = () => {
                         onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                       ></textarea>
                     </div>
+
+                    <OfferField />
 
                     {error && (
                       <p className="form-error" role="alert">

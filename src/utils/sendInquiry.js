@@ -5,9 +5,9 @@ import { apiFetch } from "./api";
 const TIMEOUT_MS = 60000; // a sleeping free-tier server can take close to a minute to wake up
 
 /**
- * @param {{ name: string, email?: string, phone?: string, business?: string, country?: string, service?: string, budget?: string, message: string }} fields
+ * @param {{ name: string, email?: string, phone?: string, business?: string, country?: string, service?: string, budget?: string, message: string, offer?: boolean }} fields
  *   (the API needs an email or a phone number)
- * @returns {Promise<{ ok: true } | { ok: false, error: string }>}
+ * @returns {Promise<{ ok: true, offer?: { status: string, percent?: number, slot?: number } } | { ok: false, error: string }>}
  */
 export const sendInquiry = async (fields) => {
   const controller = new AbortController();
@@ -28,7 +28,7 @@ export const sendInquiry = async (fields) => {
       /* not JSON (e.g. a proxy error page) */
     }
 
-    if (res.ok && data?.success) return { ok: true };
+    if (res.ok && data?.success) return { ok: true, offer: data.offer };
     // The server's own message is written for visitors (validation, rate limit); anything else is generic.
     if (res.status === 400 || res.status === 429) {
       return { ok: false, error: data?.error || "Please check the form and try again." };

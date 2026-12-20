@@ -45,7 +45,7 @@ const esc = (value) =>
 // Header values must stay on one line
 const oneLine = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 
-export const sendInquiryEmail = async ({ name, business, email, phone, country, service, budget, message }) => {
+export const sendInquiryEmail = async ({ name, business, email, phone, country, service, budget, message, offer }) => {
   if (!transporter) {
     console.warn("Mailer not configured — skipping email.");
     return { sent: false, reason: "Mailer not configured" };
@@ -60,6 +60,7 @@ export const sendInquiryEmail = async ({ name, business, email, phone, country, 
     service: esc(service || "General"),
     budget: esc(budget || "Not specified"),
     message: esc(message),
+    offer: esc(offer),
   };
 
   const toEmail = process.env.CONTACT_RECEIVE_EMAIL || process.env.SMTP_FROM || process.env.SMTP_USER;
@@ -112,6 +113,10 @@ export const sendInquiryEmail = async ({ name, business, email, phone, country, 
                 <td style="padding: 10px 0; color: #71717a; font-size: 13px; vertical-align: top;">Budget</td>
                 <td style="padding: 10px 0; color: #d4d4d8; font-size: 14px;">${safe.budget}</td>
               </tr>
+              ${safe.offer ? `<tr>
+                <td style="padding: 10px 0; color: #71717a; font-size: 13px; vertical-align: top;">Offer</td>
+                <td style="padding: 10px 0; color: #ff8a33; font-size: 14px; font-weight: 600;">${safe.offer}</td>
+              </tr>` : ""}
             </table>
             <div style="margin-top: 20px; padding: 16px; background-color: #111115; border: 1px solid #222222; border-radius: 10px;">
               <p style="color: #71717a; font-size: 12px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: 0.08em;">Message</p>
@@ -141,7 +146,7 @@ export const sendInquiryEmail = async ({ name, business, email, phone, country, 
   }
 };
 
-export const sendAutoReplyEmail = async ({ name, email, service }) => {
+export const sendAutoReplyEmail = async ({ name, email, service, offerPercent = 0 }) => {
   if (!transporter) return { sent: false, reason: "Mailer not configured" };
 
   const safe = {
@@ -170,6 +175,7 @@ export const sendAutoReplyEmail = async ({ name, email, service }) => {
           <td style="padding: 28px; background-color: #0b0b0c;">
             <p style="color: #ffffff; font-size: 15px; line-height: 1.6; margin-top: 0;">Hi ${safe.name},</p>
             <p style="color: #d4d4d8; font-size: 15px; line-height: 1.6;">Thank you for reaching out to MakeOnward! We have received your inquiry regarding <strong>${safe.service}</strong> and will get back to you shortly.</p>
+            ${offerPercent ? `<p style="color: #ffffff; font-size: 15px; line-height: 1.6;">Your Christmas offer is reserved: <strong style="color: #ff8a33;">${Number(offerPercent)}% off</strong> your project.</p>` : ""}
             <p style="color: #d4d4d8; font-size: 15px; line-height: 1.6;">In the meantime, feel free to check out our recent work or reply directly to this email if you have any immediate questions.</p>
             <p style="color: #d4d4d8; font-size: 15px; line-height: 1.6; margin-bottom: 0; margin-top: 24px;">Best regards,<br>The MakeOnward Team</p>
           </td>
