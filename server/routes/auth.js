@@ -12,6 +12,9 @@ const router = express.Router();
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Compared against when the email is unknown, so a wrong email takes as long as a wrong password.
 const DUMMY_HASH = bcrypt.hashSync("pdc-no-such-admin", 12);
+const RESET_MINUTES = 60;
+const RESET_SENT =
+  "If this email belongs to an admin, a temporary password is on its way. It works for 1 hour. Check your spam folder too. Your current password also keeps working until you use the new one.";
 const text = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
 
 const signToken = (admin) =>
@@ -43,7 +46,7 @@ router.post("/login", async (req, res) => {
 
     const admin = await Admin.findOne({ email });
     let valid = false;
-    if (admin) valid = await admin.comparePassword(password);
+    if (admin) valid = (await admin.comparePassword(password)) || (await admin.useReset(password.trim()));
     else await bcrypt.compare(password, DUMMY_HASH);
     if (!valid) {
       return res.status(401).json({
@@ -84,24 +87,15 @@ router.post("/forgot-password", async (req, res) => {
       await bcrypt.compare("dummy-password", DUMMY_HASH);
       return res.json({
         success: true,
-        message: "If an account with that email exists, a temporary password has been sent to your inbox.",
+        message: RESET_SENT,
       });
     }
 
     const tempPassword = temporaryPassword();
-    admin.passwordHash = tempPassword; // Pre-save hook hashes this with bcrypt
-    admin.mustChangePassword = true;
-    await admin.save();
+    await admin.startReset(tempPassword, RESET_MINUTES); // the current password keeps working until this one is used
 
-    let origin = req.headers.origin;
-    if (!origin && req.headers.referer) {
-      try {
-        origin = new URL(req.headers.referer).origin;
-      } catch {
-        /* ignore invalid referer */
-      }
-    }
-    const resetUrl = origin ? `${origin}/admin` : (process.env.SITE_URL ? `${process.env.SITE_URL}/admin` : "https://www.makeonward.com/admin");
+    // Never taken from the request: anyone could then put their own site's address in our email
+    const resetUrl = `${process.env.SITE_URL || "https://makeonward.com"}/admin`;
 
     const emailRes = await sendPasswordResetEmail({
       name: admin.name || "Administrator",
@@ -114,13 +108,13 @@ router.post("/forgot-password", async (req, res) => {
       console.error("Failed to send password reset email:", emailRes.reason);
       return res.status(500).json({
         success: false,
-        error: "Email delivery service is currently unavailable. Please try again later.",
+        error: "The email could not be sent, so your current password has not changed. Please try again later.",
       });
     }
 
     return res.json({
       success: true,
-      message: "A temporary password has been sent to your email inbox.",
+      message: RESET_SENT,
     });
   } catch (err) {
     return serverError(res, "Forgot password error", err);

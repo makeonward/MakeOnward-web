@@ -249,7 +249,7 @@ export const sendPasswordResetEmail = async ({ name, email, temporaryPassword, r
 
             <div style="margin-top: 28px; padding: 14px 16px; background-color: #121214; border-left: 3px solid #ff8a33; border-radius: 4px;">
               <p style="color: #a1a1aa; font-size: 13px; line-height: 1.5; margin: 0;">
-                <strong>Security Notice:</strong> Upon logging in with this temporary password, the CMS will immediately ask you to set a new password of your choice. If you did not request this reset, please notify your system administrator immediately.
+                <strong>Security Notice:</strong> This temporary password works for 1 hour. After you log in with it, the CMS asks you to choose your own. If you did not request this, ignore this email: your current password still works.
               </p>
             </div>
           </td>
